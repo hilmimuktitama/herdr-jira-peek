@@ -23,6 +23,10 @@ pinned to its release commit:
 herdr plugin install hilmimuktitama/herdr-jira-peek --ref 53239981368a52f3c01f27e56161201c8c194abc
 ```
 
+The unreleased branch requires Herdr 0.9.0 or newer and Cargo to build its
+Rust bridge. For a local checkout, run `sh scripts/install-bridge.sh` before
+`herdr plugin link`. Popup placement requires Herdr 0.9.5 or newer.
+
 1. Select **Set up Peek for Jira** from Herdr's plugin actions. Choose your
    backend, Jira site, and allowed projects.
 2. If tools are missing, select **Install Peek for Jira dependencies** and
@@ -86,6 +90,7 @@ Choose a top-aligned layout or different fields in [configuration](#configure).
 | Ctrl-D | Scroll the preview down half a page |
 | Ctrl-O | Open the issue in your browser |
 | Ctrl-Y / Ctrl-L | Copy the issue key / link |
+| Alt-B / Alt-M | Copy git branch name / Markdown (cached) |
 | Ctrl-G | Rescan the source terminal |
 | Ctrl-R | Refresh the selected issue |
 | F1 | Show or hide shortcut help |
@@ -120,6 +125,8 @@ SOURCE_HIGHLIGHT='off'
 - `JIRA_PROJECTS` lists allowed project prefixes, separated by `|`.
 - `PICKER_LAYOUT='bottom'` places recent issues near the bottom with the preview
   above. Use `top` for a top-aligned list and a side preview in wide panes.
+- `VIEWER_PLACEMENT='popup'` opens Peek without resizing the tiled layout on
+  Herdr 0.9.5 or newer. The default is a split pane.
 - `CACHE_TTL_MIN=0` disables durable issue caching. **Clear Peek for Jira cache**
   removes cached issues; see [retention and cleanup](SECURITY.md#local-data-cleanup)
   for other local state.

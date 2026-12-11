@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Add `Alt-B` (copy deterministic git branch name, 60-char word-cut) and
+  `Alt-M` (copy bounded Markdown snapshot), both cached-only with zero extra
+  Jira requests, avoiding `Ctrl-B` (Herdr prefix) and `Ctrl-M` (Enter).
+- Add styled semantic status glyphs (`○` done, `●` active/blocked, `·` default)
+  in colored picker rows and dimmed metadata/comment headers in bold detail
+  views while keeping `NO_COLOR` and `TEXT_STYLE=plain` output unchanged.
+- Add opt-in `issuelinks` (`Linked issues`) and `attachment` (`Attachments`,
+  filenames and human-readable byte sizes only) detail fields.
+- Add opt-in `VIEWER_PLACEMENT='popup'` (`viewer-popup` pane in
+  `herdr-plugin.toml`) for Herdr `0.9.5+` session-modal popups without shifting
+  tiled splits.
+- Use a single Rust bridge invocation to render all cached picker rows.
+- Build the required Rust bridge with Cargo during Herdr plugin installation.
+  It handles configuration parsing, issue projection, detail rendering, and
+  clipboard formatting. The manifest requires Herdr 0.9.0 or newer.
+- Add `docs/FEATURE-DICTIONARY.md` (`JT-001`–`JT-018`),
+  `docs/RUST-BACKEND-RFC.md`, `scripts/doc-lint.py`, and `tests/tui-upgrades.sh`.
+
 ## 0.4.3 — 2026-09-26
 
 - Add opt-in amber highlighting of the selected key in the source terminal,

@@ -38,6 +38,11 @@ MAX_CANDIDATES=20
 # Reopen the Peek pane after changing this setting.
 PICKER_LAYOUT='bottom'
 
+# Viewer pane placement: 'split' (default) opens an adjacent right split.
+# Set 'popup' on Herdr 0.9.5+ to open a session-modal popup without shifting
+# tiled splits. Reopen Peek after changing this setting.
+VIEWER_PLACEMENT='split'
+
 # Native source-terminal highlight for the currently selected Jira key.
 # Requires the patched Herdr build described in native/README.md.
 # 'off' preserves current behavior; 'auto' enables it when supported.

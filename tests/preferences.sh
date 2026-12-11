@@ -56,7 +56,7 @@ export HERDR_PLUGIN_ID=jira-peek
 
 # The preference vocabulary is shared by runtime and doctor. Check it directly
 # as well as through the public commands so failures point at the contract.
-if ! helper_output=$(sh -c '. "$1/scripts/preferences.sh"; preferences_defaults; printf "%s\n" "$PICKER_FIELDS" "$PREVIEW_FIELDS" "$READER_FIELDS" "$TEXT_STYLE"; preferences_validate_all' sh "$ROOT"); then
+if ! helper_output=$(sh -c 'BRIDGE_BIN=$1/bin/jira-peek-tui; . "$1/scripts/preferences.sh"; preferences_defaults; printf "%s\n" "$PICKER_FIELDS" "$PREVIEW_FIELDS" "$READER_FIELDS" "$TEXT_STYLE"; preferences_validate_all' sh "$ROOT"); then
   fail 'default preferences validate'
 fi
 expected_defaults='status,summary
@@ -66,16 +66,16 @@ bold'
 [ "$helper_output" = "$expected_defaults" ] || fail 'default preference values'
 pass 'shared preference defaults and validation'
 
-if sh -c '. "$1/scripts/preferences.sh"; preferences_validate_field_list picker "status,status"' sh "$ROOT"; then
+if sh -c 'BRIDGE_BIN=$1/bin/jira-peek-tui; . "$1/scripts/preferences.sh"; preferences_validate_field_list picker "status,status"' sh "$ROOT"; then
   fail 'duplicate picker fields accepted'
 fi
-if sh -c '. "$1/scripts/preferences.sh"; preferences_validate_field_list preview "status,not_a_jira_field"' sh "$ROOT"; then
+if sh -c 'BRIDGE_BIN=$1/bin/jira-peek-tui; . "$1/scripts/preferences.sh"; preferences_validate_field_list preview "status,not_a_jira_field"' sh "$ROOT"; then
   fail 'unknown detail field accepted'
 fi
-if sh -c '. "$1/scripts/preferences.sh"; preferences_validate_text_style italic' sh "$ROOT"; then
+if sh -c 'BRIDGE_BIN=$1/bin/jira-peek-tui; . "$1/scripts/preferences.sh"; preferences_validate_text_style italic' sh "$ROOT"; then
   fail 'unknown text style accepted'
 fi
-if sh -c '. "$1/scripts/preferences.sh"; preferences_validate_labels "status:One,status:Two"' sh "$ROOT"; then
+if sh -c 'BRIDGE_BIN=$1/bin/jira-peek-tui; . "$1/scripts/preferences.sh"; preferences_validate_labels "status:One,status:Two"' sh "$ROOT"; then
   fail 'duplicate field labels accepted'
 fi
 pass 'invalid field lists, labels, and text styles rejected'
@@ -331,44 +331,50 @@ case "$rendered" in *'Safe title'*'Done'*'High'*'Points: 8'*'Labels: safe, fixtu
 # Nested fields are authoritative even when an older flattened alias exists;
 # boolean false must survive scalar extraction instead of being treated as a
 # missing value. Keep this entirely in fictional cached data.
-false_value=$(printf '%s\n' '{"key":"ABC-123","customfield_10016":"stale","fields":{"customfield_10016":false}}' \
-  | jq -L "$ROOT/scripts" -r 'include "fields"; field_value("customfield_10016")')
+bridge=$ROOT/bin/jira-peek-tui
+project_fixture() {
+  printf '%s\n' "$1" > "$TMP/render.json"
+  "$bridge" metadata-row --file "$TMP/render.json" --key ABC-123 --fields customfield_10016 | cut -f2-
+}
+render_fixture() {
+  printf '%s\n' "$1" > "$TMP/render.json"
+  "$bridge" render --file "$TMP/render.json" --url "$2" --fields "$3" --labels "$4" --width 120
+}
+mkdir -p "$TMP/format-rows" "$TMP/format-failed"
+printf '%s\n' ABC-123 > "$TMP/format-candidates"
+picker_fixture() {
+  cat > "$TMP/format-rows/ABC-123"
+  "$bridge" picker-rows --candidates "$TMP/format-candidates" --rows-dir "$TMP/format-rows" \
+    --failed-dir "$TMP/format-failed" --fields "$1" --labels "$2"
+}
+false_value=$(project_fixture '{"key":"ABC-123","customfield_10016":"stale","fields":{"customfield_10016":false}}')
 [ "$false_value" = false ] || fail 'boolean false field extraction'
-rich_value=$(printf '%s\n' '{"key":"ABC-123","fields":{"customfield_10016":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Rich fixture"}]}]}}}' \
-  | jq -L "$ROOT/scripts" -r 'include "fields"; field_value("customfield_10016")')
+rich_value=$(project_fixture '{"key":"ABC-123","fields":{"customfield_10016":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Rich fixture"}]}]}}}')
 [ "$rich_value" = 'Rich fixture' ] || fail 'rich custom field picker projection'
-false_render=$(printf '%s\n' '{"key":"ABC-123","summary":"False fixture","fields":{"customfield_10016":false,"status":{"name":"Done"}}}' \
-  | jq -L "$ROOT/scripts" -r --arg url 'https://jira.example.test/browse/ABC-123' \
-      --argjson preview true --argjson selected_fields '["customfield_10016","status"]' \
-      --arg field_labels 'customfield_10016:Points' -f "$ROOT/scripts/render.jq")
+false_render=$(render_fixture '{"key":"ABC-123","summary":"False fixture","fields":{"customfield_10016":false,"status":{"name":"Done"}}}' \
+  'https://jira.example.test/browse/ABC-123' 'customfield_10016,status' 'customfield_10016:Points')
 case "$false_render" in
   *'Points: false'*'Done'*) pass 'false and nested field precedence render safely' ;;
   *) fail 'false and nested field precedence render safely' ;;
 esac
 
-rich_render=$(printf '%s\n' '{"key":"ABC-123","summary":"Rich fixture","fields":{"status":{"name":"Done"},"customfield_10016":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"First paragraph"}]},{"type":"bulletList","content":[{"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"list item"}]}]}]},{"type":"paragraph","content":[{"type":"text","text":"Last paragraph"}]}]},"priority":{"name":"High"}}}' \
-  | jq -L "$ROOT/scripts" -r --arg url 'https://jira.example.test/browse/ABC-123' \
-      --argjson preview true --argjson selected_fields '["status","customfield_10016","priority"]' \
-      --arg field_labels 'customfield_10016:Details' -f "$ROOT/scripts/render.jq")
+rich_render=$(render_fixture '{"key":"ABC-123","summary":"Rich fixture","fields":{"status":{"name":"Done"},"customfield_10016":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"First paragraph"}]},{"type":"bulletList","content":[{"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"list item"}]}]}]},{"type":"paragraph","content":[{"type":"text","text":"Last paragraph"}]}]},"priority":{"name":"High"}}}' \
+  'https://jira.example.test/browse/ABC-123' 'status,customfield_10016,priority' 'customfield_10016:Details')
 case "$rich_render" in
   *'Done'*'Details'*'First paragraph'*'- list item'*'Last paragraph'*'High'*) pass 'rich custom fields keep labeled sections and configured order' ;;
   *) fail 'rich custom fields flattened or reordered' ;;
 esac
 
-malformed_reader=$(printf '%s\n' '{"key":"ABC-123","summary":"Malformed metadata fixture","status":{"name":"Done"},"assignee":{"displayName":"Fictional Assignee"},"updated":{"unexpected":"must-not-leak"},"comments":[{"created":{"unexpected":"must-not-leak"},"body":"Safe body"}]}' \
-  | jq -L "$ROOT/scripts" -r --arg url 'https://jira.example.test/browse/ABC-123' \
-      --argjson preview false --argjson selected_fields '["status","assignee","updated","link","description","comments"]' \
-      --arg field_labels '' -f "$ROOT/scripts/render.jq")
+malformed_reader=$(render_fixture '{"key":"ABC-123","summary":"Malformed metadata fixture","status":{"name":"Done"},"assignee":{"displayName":"Fictional Assignee"},"updated":{"unexpected":"must-not-leak"},"comments":[{"created":{"unexpected":"must-not-leak"},"body":"Safe body"}]}' \
+  'https://jira.example.test/browse/ABC-123' 'status,assignee,updated,link,description,comments' '')
 case "$malformed_reader" in
   *'UPDATED   (not available)'*'Safe body'*) : ;;
   *) fail 'malformed dates and comment bodies render safely' ;;
 esac
 case "$malformed_reader" in *'must-not-leak'*|*'{'*) fail 'malformed reader leaked object data' ;; *) pass 'malformed dates and comment bodies render safely' ;; esac
 
-link_render=$(printf '%s\n' '{"key":"ABC-123","summary":"Link fixture","url":"https://foreign.example.test/ABC-123","status":{"name":"Done"}}' \
-  | jq -L "$ROOT/scripts" -r --arg url 'https://jira.example.test/browse/ABC-123?from=peek#details' \
-      --argjson preview true --argjson selected_fields '["link","status"]' \
-      --arg field_labels 'link:Open link' -f "$ROOT/scripts/render.jq")
+link_render=$(render_fixture '{"key":"ABC-123","summary":"Link fixture","url":"https://foreign.example.test/ABC-123","status":{"name":"Done"}}' \
+  'https://jira.example.test/browse/ABC-123?from=peek#details' 'link,status' 'link:Open link')
 case "$link_render" in
   *'Open link: https://jira.example.test/browse/ABC-123?from=peek#details'*) : ;;
   *) fail 'custom link uses canonical URL and preserves suffix' ;;
@@ -378,19 +384,13 @@ pass 'custom link uses canonical URL and preserves suffix'
 
 # The shared picker formatter must honor explicit labels on default fields but
 # ignore labels for fields that are not selected.
-picker_default=$(printf '%s\t%s\t%s\n' 'ABC-123' 'Done' 'Fictional summary' | awk -F '\t' \
-  -v kw=7 -v fields='status,summary' -v labels='customfield_10016:Points' \
-  -v reset='' -v dim='' -v green='' -v yellow='' -v red='' -f "$ROOT/scripts/picker-format.awk")
+picker_default=$(printf '%s\t%s\t%s\n' 'ABC-123' 'Done' 'Fictional summary' | picker_fixture 'status,summary' 'customfield_10016:Points')
 case "$picker_default" in *'Done'*'Fictional summary'*'Points'*) fail 'unused picker label changed default row' ;; *) : ;; esac
-picker_labeled=$(printf '%s\t%s\t%s\n' 'ABC-123' 'Done' 'Fictional summary' | awk -F '\t' \
-  -v kw=7 -v fields='status,summary' -v labels='status:Stage,summary:Title' \
-  -v reset='' -v dim='' -v green='' -v yellow='' -v red='' -f "$ROOT/scripts/picker-format.awk")
+picker_labeled=$(printf '%s\t%s\t%s\n' 'ABC-123' 'Done' 'Fictional summary' | picker_fixture 'status,summary' 'status:Stage,summary:Title')
 case "$picker_labeled" in *'Stage: Done'*'Title: Fictional summary'*) pass 'selected picker labels render in order' ;; *) fail 'selected picker labels render in order' ;; esac
 # Unused aliases must not clobber the formatter's field iterator. This catches
 # regressions where label parsing overwrites the outer AWK loop variable.
-picker_unused_aliases=$(printf '%s\t%s\t%s\t%s\n' 'ABC-123' 'High' 'In Progress' 'Fictional summary' | awk -F '\t' \
-  -v kw=7 -v fields='priority,status,summary' -v labels='customfield_10016:Points,duedate:Due' \
-  -v reset='' -v dim='' -v green='' -v yellow='' -v red='' -f "$ROOT/scripts/picker-format.awk")
+picker_unused_aliases=$(printf '%s\t%s\t%s\t%s\n' 'ABC-123' 'High' 'In Progress' 'Fictional summary' | picker_fixture 'priority,status,summary' 'customfield_10016:Points,duedate:Due')
 case "$picker_unused_aliases" in *'High'*'In Progress'*'Fictional summary'*) pass 'unused labels preserve every configured picker field' ;; *) fail 'unused labels dropped configured picker fields' ;; esac
 # Exercise canonical-to-TSV projection, where @tsv used to double literal
 # backslashes even though all separator/control characters were sanitized.

@@ -13,3 +13,9 @@
   any questionable sample with a fresh fictional example before publishing.
 - Keep real local configuration and plugin state outside the public repository.
   Never print credentials or private data while verifying these rules.
+
+# TUI development
+
+- Read `docs/FEATURE-DICTIONARY.md` and `docs/connection-lifecycle-plan.md` before changing TUI behavior or shortcuts.
+- Keep implicit link handlers out of the manifest, preserve `Ctrl-B` and `Ctrl-M` for Herdr and Enter, respect `NO_COLOR`, and keep expanded F1 help at seven lines.
+- Build with `sh scripts/install-bridge.sh` before running the tests. Run `sh tests/manifest.sh`, `python3 scripts/doc-lint.py`, `sh tests/tui-upgrades.sh`, and `bash tests/run.sh` before publishing.

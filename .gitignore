@@ -28,3 +28,5 @@ __pycache__/
 
 # Local native Herdr build (never publish binaries or runtime state)
 .local/
+bin/
+rust-bridge/target/

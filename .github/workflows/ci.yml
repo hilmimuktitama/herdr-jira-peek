@@ -72,8 +72,17 @@ jobs:
       - name: Validate Herdr manifest
         run: sh tests/manifest.sh
 
+      - name: Build and check the Rust bridge
+        run: |
+          sh scripts/install-bridge.sh
+          cargo clippy --locked --manifest-path rust-bridge/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path rust-bridge/Cargo.toml
+
       - name: Run tests
-        run: sh tests/run.sh
+        run: |
+          python3 scripts/doc-lint.py
+          sh tests/tui-upgrades.sh
+          sh tests/run.sh
 
       - name: Test native source highlight
         run: |

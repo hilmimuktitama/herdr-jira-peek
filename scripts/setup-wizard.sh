@@ -1,11 +1,9 @@
 #!/bin/sh
-# Interactive, secret-free setup. A candidate is validated before activation.
 set -eu
 umask 077
 root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
 config_dir=${HERDR_PLUGIN_CONFIG_DIR:-${HERDR_PLUGIN_STATE_DIR:-${TMPDIR:-/tmp}/herdr-jira-peek}}
-config_file=$config_dir/config.sh
-template=$root/config.example.sh
+config_file=$config_dir/config.sh; template=$root/config.example.sh
 [ -f "$template" ] || { printf '%s\n' 'Setup wizard: template is missing.' >&2; exit 1; }
 case "$config_dir" in ''|/|.) exit 1 ;; esac
 [ ! -L "$config_dir" ] && [ ! -L "$config_file" ] || exit 1
@@ -17,13 +15,7 @@ cleanup() { rm -rf "$candidate_dir"; }
 trap 'cleanup; exit 1' 1 2 15
 trap cleanup 0
 existing=0
-if [ -f "$config_file" ]; then
-  existing=1
-  cp "$config_file" "$candidate_dir/original"
-  cp "$config_file" "$candidate"
-else
-  cp "$template" "$candidate"
-fi
+if [ -f "$config_file" ]; then existing=1; cp "$config_file" "$candidate_dir/original"; cp "$config_file" "$candidate"; else cp "$template" "$candidate"; fi
 mkdir "$candidate_dir/state" "$candidate_dir/state/cache"
 ask() { label=$1; current=$2; printf '%s [%s]: ' "$label" "$current" >&2; IFS= read -r answer || exit 1; [ -n "$answer" ] || answer=$current; [ "$answer" != - ] || answer=; printf '%s' "$answer"; }
 backend=$(ask 'Backend (twg/rest)' "$(sed -n "s/^JIRA_BACKEND=['\"]\{0,1\}\([^'\"]*\)['\"]\{0,1\}$/\1/p" "$candidate" | tail -n 1 || true)")
@@ -40,26 +32,17 @@ else
   printf '\n%s\n' "JIRA_BACKEND='twg'" "JIRA_BASE='$base'" "JIRA_SITE='$site'" "JIRA_PROJECTS='$projects'" >> "$candidate"
 fi
 chmod 600 "$candidate"
-# Detect credentials edited while the read-only validation request is pending.
 # shellcheck source=scripts/connection.sh
 . "$root/scripts/connection.sh"
 credential_before=
-if [ "$backend" = rest ]; then
-  [ -f "$netrc" ] && [ ! -L "$netrc" ] || { printf '%s\n' 'Setup cancelled: private netrc file is missing.' >&2; exit 1; }
-  credential_before=$(connection_hash < "$netrc") || exit 1
-fi
+if [ "$backend" = rest ]; then [ -f "$netrc" ] && [ ! -L "$netrc" ] || { printf '%s\n' 'Setup cancelled: private netrc file is missing.' >&2; exit 1; }; credential_before=$(connection_hash < "$netrc") || exit 1; fi
 if HERDR_PLUGIN_CONFIG_DIR="$candidate_dir" HERDR_PLUGIN_STATE_DIR="$candidate_dir/state" sh "$root/scripts/doctor.sh"; then
-  if [ "$backend" = rest ] && { [ ! -f "$netrc" ] || [ -L "$netrc" ] || [ "$(connection_hash < "$netrc")" != "$credential_before" ]; }; then
-    printf '%s\n' 'Setup cancelled: credentials changed during validation; rerun setup.' >&2
-    exit 1
-  fi
+  if [ "$backend" = rest ] && { [ ! -f "$netrc" ] || [ -L "$netrc" ] || [ "$(connection_hash < "$netrc")" != "$credential_before" ]; }; then printf '%s\n' 'Setup cancelled: credentials changed during validation; rerun setup.' >&2; exit 1; fi
   if [ -L "$config_file" ] || { [ "$existing" -eq 1 ] && ! cmp -s "$candidate_dir/original" "$config_file"; } \
     || { [ "$existing" -eq 0 ] && [ -e "$config_file" ]; }; then
-    printf '%s\n' 'Setup cancelled: config changed during validation; rerun setup.' >&2
-    exit 1
+    printf '%s\n' 'Setup cancelled: config changed during validation; rerun setup.' >&2; exit 1
   fi
-  mv "$candidate" "$config_file"
-  printf '%s\n' 'Setup complete. The validated connection is active.'
+  mv "$candidate" "$config_file"; printf '%s\n' 'Setup complete. The validated connection is active.'
   printf '%s\n' 'Choose fields with Customize Peek for Jira.'
 else
   rm -f "$candidate_dir/config.sh"; rmdir "$candidate_dir" 2>/dev/null || true

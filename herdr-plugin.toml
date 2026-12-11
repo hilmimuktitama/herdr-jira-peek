@@ -1,9 +1,13 @@
 id = "jira-peek"
 name = "Peek for Jira"
 version = "0.4.3"
-min_herdr_version = "0.8.2"
+min_herdr_version = "0.9.0"
 description = "Read-only Jira Cloud previews from the current Herdr pane"
 platforms = ["macos", "linux"]
+
+# Build the required Rust bridge when installing from GitHub.
+[[build]]
+command = ["sh", "scripts/install-bridge.sh"]
 
 # Scan the focused pane for Jira keys and review the chosen one in an adjacent pane.
 [[actions]]
@@ -65,6 +69,15 @@ command = ["sh", "scripts/customize.sh"]
 id = "viewer"
 title = "Peek for Jira"
 placement = "split"
+command = ["sh", "scripts/viewer.sh"]
+
+# Optional Herdr 0.9.5+ session-modal popup mode (enabled via VIEWER_PLACEMENT='popup').
+[[panes]]
+id = "viewer-popup"
+title = "Peek for Jira"
+placement = "popup"
+width = "88%"
+height = "85%"
 command = ["sh", "scripts/viewer.sh"]
 
 [[panes]]

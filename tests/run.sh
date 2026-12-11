@@ -389,7 +389,7 @@ run() {
 strip_plugin_ansi() {
   esc=$(printf '\033')
   printf '%s' "$1" \
-    | sed "s/${esc}\\[1m//g; s/${esc}\\[36m//g; s/${esc}\\[0m//g"
+    | sed "s/${esc}\\[1m//g; s/${esc}\\[2m//g; s/${esc}\\[36m//g; s/${esc}\\[0m//g"
 }
 
 strip_picker_ansi() {
