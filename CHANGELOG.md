@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - Add `Alt-B` (copy deterministic git branch name, 60-char word-cut) and
   `Alt-M` (copy bounded Markdown snapshot), both cached-only with zero extra
@@ -17,6 +17,10 @@
 - Build the required Rust bridge with Cargo during Herdr plugin installation.
   It handles configuration parsing, issue projection, detail rendering, and
   clipboard formatting. The manifest requires Herdr 0.9.0 or newer.
+- Preserve ordered-list numbering and keep bullets and quote markers attached
+  to long Unicode words.
+- Recover abandoned preview locks so rapid navigation can continue loading
+  issues.
 - Add `docs/FEATURE-DICTIONARY.md` (`JT-001`–`JT-018`),
   `docs/RUST-BACKEND-RFC.md`, `scripts/doc-lint.py`, and `tests/tui-upgrades.sh`.
 
