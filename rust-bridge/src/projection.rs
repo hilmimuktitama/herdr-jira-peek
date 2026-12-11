@@ -284,7 +284,7 @@ pub fn parse_config_file(path: &Path) -> Result<Vec<(String, String)>, String> {
     if fs::symlink_metadata(path).map(|m| m.file_type().is_symlink()).unwrap_or(false) {
         return Err("config.sh must not be a symlink".into());
     }
-    let content = match fs::read_to_string(path) { Ok(s) => s, Err(_) => return Ok(vec![]) };
+    let content = fs::read_to_string(path).map_err(|_| "could not read config.sh as UTF-8")?;
     let mut pairs = Vec::new();
     for line in content.lines() {
         let t = line.trim_start();

@@ -20,21 +20,22 @@ warn() { printf 'WARN %s\n' "$*"; warnings=$((warnings + 1)); }
 fail() { printf 'FAIL %s\n' "$*"; failures=$((failures + 1)); }
 printf '%s\n' "Peek for Jira doctor ($plugin_id)"
 bridge=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)/bin/jira-peek-tui
-if [ ! -x "$bridge" ]; then
-  fail 'Rust bridge is missing. Install Cargo and run sh scripts/install-bridge.sh.'
+if ! "$bridge" version >/dev/null 2>&1; then
+  fail 'Rust bridge is missing or cannot run. Install Cargo and reinstall Peek, or run sh scripts/install-bridge.sh from a local checkout.'
+  exit 1
 fi
 read_config() {
   JIRA_BASE='' JIRA_SITE='' JIRA_PROJECTS='' JIRA_BACKEND='' JIRA_NETRC_FILE='' JIRA_CLOUD_ID='' CACHE_TTL_MIN='' MAX_CANDIDATES='' KEY_RE=''
   PICKER_LAYOUT=bottom VIEWER_PLACEMENT=split SOURCE_HIGHLIGHT=off; preferences_defaults
-  [ -x "$bridge" ] || return 1; cfg_out=$("$bridge" config-eval --file "$config_file" 2>/dev/null) || return 1
+  cfg_out=$("$bridge" config-eval --file "$config_file") || return 1
   eval "$cfg_out"
 }
 if [ -f "$config_file" ] && [ ! -L "$config_file" ] && [ ! -L "$config_dir" ]; then
   if read_config; then
     ok 'config.sh contains only supported setting assignments'
   else
-    fail 'config.sh must contain only supported quoted setting assignments'
-    JIRA_BASE='' JIRA_SITE='' JIRA_PROJECTS='' JIRA_BACKEND='' JIRA_NETRC_FILE='' JIRA_CLOUD_ID='' CACHE_TTL_MIN='' MAX_CANDIDATES='' KEY_RE=''
+    fail 'could not load config.sh'
+    exit 1
   fi
 else
   fail "config is missing at $config_file; run the setup action"

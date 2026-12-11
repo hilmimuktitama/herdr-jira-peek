@@ -33,6 +33,15 @@ case "$1 $2" in
   'plugin pane')
     case "$3" in
       open)
+        case " $* " in
+          *' --entrypoint viewer-popup --placement popup '*)
+            if [ "${MULTI_POPUP_CHANGE_CONFIG:-0}" = 1 ]; then
+              printf '%s\n' '# Changed during popup launch' >> "$HERDR_PLUGIN_CONFIG_DIR/config.sh"
+            fi
+            printf '%s\n' '{"result":{"popup":{"entrypoint":"viewer-popup"}}}'
+            exit 0
+            ;;
+        esac
         count=$(cat "$MULTI_ROOT/count"); count=$((count + 1)); printf '%s\n' "$count" > "$MULTI_ROOT/count"
         target=; shift 3
         while [ "$#" -gt 0 ]; do
@@ -194,3 +203,15 @@ after_feedback=$(grep -c '^notification show Opening Jira Peek' "$tmp/log" || tr
 notifier_pid=$(cat "$tmp/notifier-pid")
 if kill -0 "$notifier_pid" 2>/dev/null; then fail 'cancelled notification process remained alive'; fi
 printf 'ok - independent source panes, callbacks, moves, concurrency, and upgrades\n'
+
+printf 'p\ttp\twa\n' >> "$tmp/panes"
+printf '%s\n' "VIEWER_PLACEMENT='popup'" >> "$tmp/config/config.sh"
+peek p
+grep -q 'plugin pane open .* --entrypoint viewer-popup --placement popup .*VIEWER_CONNECTION_ID=.*VIEWER_CONNECTION_EPOCH=' "$tmp/log" ||
+  fail 'popup launch omitted the entrypoint or viewer connection'
+[ ! -e "$tmp/state/sources/source-tp/viewer-pane" ] || fail 'popup registered a split pane'
+if MULTI_POPUP_CHANGE_CONFIG=1 peek p 2> "$tmp/popup-error"; then
+  fail 'popup launch accepted a changed connection'
+fi
+grep -Fq 'Connection changed while opening Peek' "$tmp/popup-error" || fail 'popup launch lost connection diagnostic'
+printf 'ok - popup launch carries viewer identity and checks for connection drift\n'

@@ -19,16 +19,18 @@ Keep `fzf` + `less` for the interactive TUI shell (plus `placement = "popup"` on
 - Unifies 100% of security, scoped-token Cloud ID verification (`/_edge/tenant_info`), ADF projection, and connection-epoch caching logic with `herdr-app-jira-peek`.
 - Cuts per-preview latency to sub-10ms without reimplementing fuzzy search, scrollback, PTY resize reflow, or clipboard edge cases.
 
-### Distribution via `[[build]]`
+### Proposed distribution via `[[build]]`
 ```toml
 [[build]]
 command = ["sh", "scripts/install-bridge.sh"]
 ```
-`scripts/install-bridge.sh`:
-1. Detects OS/arch (`darwin-arm64`, `darwin-x86_64`, `linux-x86_64`, `linux-aarch64`).
-2. Downloads the pinned `jira-peek-bridge` release tarball from GitHub Releases and verifies its SHA-256 against a checked-in manifest (`scripts/bridge-checksums.txt`).
-3. Falls back to `cargo build --release` when building from a local checkout or when `--from-source` is requested.
-4. Stores the binary inside `$HERDR_PLUGIN_ROOT/bin/jira-peek-bridge` (cleaned up automatically by Herdr on plugin update/uninstall).
+
+The proposed installer would run these steps.
+
+1. Detect the OS and architecture (`darwin-arm64`, `darwin-x86_64`, `linux-x86_64`, `linux-aarch64`).
+2. Download the pinned `jira-peek-bridge` release from GitHub and verify its SHA-256 against a checked-in manifest (`scripts/bridge-checksums.txt`).
+3. Build with `cargo build --release` for local checkouts or when `--from-source` is requested.
+4. Store the binary at `$HERDR_PLUGIN_ROOT/bin/jira-peek-bridge` so Herdr can clean it up on plugin update or uninstall.
 
 ### Proposed CLI Surface Extension on `jira-peek-bridge`
 - `jira-peek-bridge picker-rows --candidates <file> --format ansi|plain`

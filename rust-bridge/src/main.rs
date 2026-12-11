@@ -30,7 +30,15 @@ fn main() {
         Some("error-extract") => cmd_error_extract(&args[2..]),
         Some("normalize-issue") => cmd_normalize_issue(&args[2..]),
         Some("validate-prefs") => cmd_validate_prefs(&args[2..]),
-        _ => { eprintln!("usage: jira-peek-tui <render|picker-rows|copy-branch|copy-markdown|metadata-row|config-eval|error-extract|version>"); process::exit(2); }
+        Some("publish-lock") => {
+            let (Some(source), Some(target)) = (args.get(2), args.get(3)) else {
+                process::exit(2);
+            };
+            if fs::rename(source, target).is_err() {
+                process::exit(1);
+            }
+        }
+        _ => { eprintln!("usage: jira-peek-tui <render|picker-rows|copy-branch|copy-markdown|metadata-row|config-eval|error-extract|normalize-issue|validate-prefs|publish-lock|version>"); process::exit(2); }
     }
 }
 
@@ -160,6 +168,20 @@ mod tests {
     fn validate_key_rejects_traversal_and_lowercase() {
         assert!(validate_key("DEMO-1042") && validate_key("OPS_2-9"));
         assert!(!validate_key("../ETC-1") && !validate_key("demo-1") && !validate_key("DEMO-"));
+    }
+
+    #[test]
+    fn wrapping_preserves_heading_indents_and_inner_spacing() {
+        let heading = vec!["## Alpha beta gamma delta".to_string()];
+        let code = vec!["a\tb  cc next word".to_string()];
+        assert_eq!(
+            wrap_and_style(&heading, 20, true, TextStyle::NoColor, ""),
+            "## Alpha beta gamma\n   delta\n"
+        );
+        assert_eq!(
+            wrap_and_style(&code, 15, true, TextStyle::NoColor, ""),
+            "a\tb  cc\nnext word\n"
+        );
     }
 
     #[test]

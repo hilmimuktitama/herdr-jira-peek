@@ -577,6 +577,7 @@ show() {
       --env "VIEWER_CONNECTION_EPOCH=$CONNECTION_EPOCH" > "$open_tmp" || open_status=$?
     rm -f "$open_tmp"
     if [ "$open_status" -ne 0 ]; then die "could not open Jira viewer popup (Herdr exited $open_status; requires Herdr 0.9.5+)"; fi
+    connection_assert_current || die 'Connection changed while opening Peek; reopen with the current connection.'
     return 0
   fi
   "$HERDR" plugin pane open --plugin "$HERDR_PLUGIN_ID" --entrypoint viewer --placement split \

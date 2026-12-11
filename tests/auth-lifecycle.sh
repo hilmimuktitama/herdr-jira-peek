@@ -157,4 +157,9 @@ run_common >/dev/null
 [ ! -e "$T/state/.identity.99999999.fixture" ]
 [ ! -d "$T/state/.connection-lock" ]
 [ -e "$T/state/.connection-owner.$$.active" ]
+mkdir "$T/state/.connection-lock" "$T/state/.connection-claim.99999999.fixture"
+: > "$T/state/.connection-claim.99999999.fixture/.connection-owner.99999999.fixture"
+run_common >/dev/null
+[ ! -e "$T/state/.connection-lock" ]
+[ ! -e "$T/state/.connection-claim.99999999.fixture" ]
 echo 'ok - connection identity, stale viewers, revocation, and in-flight cache invalidation'

@@ -11,6 +11,21 @@ sh "$ROOT/tests/manifest.sh" >/dev/null
 python3 "$ROOT/scripts/doc-lint.py" >/dev/null
 printf 'ok - manifest and doc-lint pass\n'
 
+printf '\377' > "$TMP/unreadable-config.sh"
+if "$BRIDGE" config-eval --file "$TMP/unreadable-config.sh" > "$TMP/assignments" 2>"$TMP/config-error"; then
+  printf '%s\n' 'FAIL: config-eval accepted invalid UTF-8' >&2
+  exit 1
+fi
+[ ! -s "$TMP/assignments" ]
+grep -Fxq 'could not read config.sh as UTF-8' "$TMP/config-error"
+printf 'ok - unreadable config reports a read error\n'
+
+# shellcheck disable=SC2016 # Exercise literal shell syntax in a config value.
+printf '%s\n' 'JIRA_BASE="$(printf fictional)"' > "$TMP/literal-config.sh"
+"$BRIDGE" config-eval --file "$TMP/literal-config.sh" > "$TMP/assignments"
+grep -Fxq "JIRA_BASE='\$(printf fictional)'" "$TMP/assignments"
+printf 'ok - config-eval emits shell syntax as a literal value\n'
+
 cat > "$TMP/issue.json" <<'EOF'
 {
   "key": "DEMO-1042",

@@ -27,8 +27,18 @@ connection_fingerprint() {
 }
 connection_lock() {
   connection_lock_dir=$STATE/.connection-lock; [ ! -L "$connection_lock_dir" ] || return 1
-  connection_owner_file=$(mktemp "$STATE/.connection-owner.$$.XXXXXX") || return 1; connection_wait=0
-  while ! mkdir "$connection_lock_dir" 2>/dev/null; do
+  connection_bridge=${BRIDGE_BIN:-$DIR/../bin/jira-peek-tui}
+  [ -x "$connection_bridge" ] || return 1
+  connection_claim=$(mktemp -d "$STATE/.connection-claim.$$.XXXXXX") || return 1
+  connection_claim_name=${connection_claim##*/}
+  connection_owner_name=.connection-owner.${connection_claim_name#.connection-claim.}
+  if ! : > "$connection_claim/$connection_owner_name"; then
+    rmdir "$connection_claim"
+    return 1
+  fi
+  connection_wait=0
+  # A rename replaces an empty directory atomically and refuses an occupied lock.
+  while ! "$connection_bridge" publish-lock "$connection_claim" "$connection_lock_dir"; do
     for connection_token in "$connection_lock_dir"/.connection-owner.*.*; do
       [ -f "$connection_token" ] && [ ! -L "$connection_token" ] || continue
       connection_owner=${connection_token%.*}; connection_owner=${connection_owner##*.}
@@ -39,14 +49,22 @@ connection_lock() {
            fi ;;
       esac
     done
-    if [ -n "$(find "$connection_lock_dir" -prune -type d -mmin +1 -print 2>/dev/null)" ]; then rmdir "$connection_lock_dir" 2>/dev/null || true; fi
     connection_wait=$((connection_wait + 1))
-    [ "$connection_wait" -lt 200 ] || { rm -f "$connection_owner_file"; return 1; }; sleep 0.05
+    if [ "$connection_wait" -ge 200 ]; then
+      rm -f "$connection_claim/$connection_owner_name"
+      rmdir "$connection_claim"
+      return 1
+    fi
+    sleep 0.05
   done
-  mv "$connection_owner_file" "$connection_lock_dir/" || { rm -f "$connection_owner_file"; rmdir "$connection_lock_dir"; return 1; }
-  connection_owner_file=$connection_lock_dir/${connection_owner_file##*/}; CONNECTION_LOCK_HELD=1
+  connection_owner_file=$connection_lock_dir/$connection_owner_name; CONNECTION_LOCK_HELD=1
 }
-connection_unlock() { [ "${CONNECTION_LOCK_HELD:-0}" = 1 ] || return 0; rm -f "$connection_owner_file" && rmdir "$STATE/.connection-lock" || return 1; CONNECTION_LOCK_HELD=0; }
+connection_unlock() {
+  [ "${CONNECTION_LOCK_HELD:-0}" = 1 ] || return 0
+  rm -f "$connection_owner_file" || return 1
+  CONNECTION_LOCK_HELD=0
+  rmdir "$STATE/.connection-lock" 2>/dev/null || true
+}
 connection_read_marker() {
   [ ! -L "$STATE/connection-context" ] || return 1
   connection_saved_id=$(sed -n '1p' "$STATE/connection-context" 2>/dev/null || true)
@@ -95,6 +113,17 @@ connection_revoke() {
 }
 connection_cleanup_abandoned() {
   cleanup_abandoned_temps "$STATE"/.identity.*.* "$STATE"/.connection-owner.*.* "$STATE"/.connection.*.*
+  for abandoned_claim in "$STATE"/.connection-claim.*.*; do
+    [ -d "$abandoned_claim" ] && [ ! -L "$abandoned_claim" ] || continue
+    claim_name=${abandoned_claim##*/}
+    claim_name=${claim_name#.connection-claim.}
+    claim_pid=${claim_name%%.*}
+    case "$claim_pid" in ''|0|*[!0-9]*) continue ;; esac
+    if ! kill -0 "$claim_pid" 2>/dev/null; then
+      rm -f "$abandoned_claim/.connection-owner.$claim_name" &&
+        rmdir "$abandoned_claim" 2>/dev/null || true
+    fi
+  done
   for connection_stale in "$STATE"/.connection-lock/.connection-owner.*.*; do
     [ -f "$connection_stale" ] && [ ! -L "$connection_stale" ] || continue
     connection_pid=${connection_stale%.*}; connection_pid=${connection_pid##*.}

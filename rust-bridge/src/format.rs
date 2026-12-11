@@ -158,10 +158,14 @@ fn is_muted_meta(nr: usize, text: &str) -> bool {
     })
 }
 
-fn display_length(text: &str) -> usize {
-    text.bytes().fold(0, |column, byte| {
+fn display_end(text: &str, start: usize) -> usize {
+    text.bytes().fold(start, |column, byte| {
         column + if byte == b'\t' { 8 - column % 8 } else { 1 }
     })
+}
+
+fn display_length(text: &str) -> usize {
+    display_end(text, 0)
 }
 
 pub fn wrap_and_style(lines: &[String], width: usize, bounded: bool, style: TextStyle, labels_csv: &str) -> String {
@@ -178,26 +182,43 @@ pub fn wrap_and_style(lines: &[String], width: usize, bounded: bool, style: Text
     for (idx, line) in lines[..end].iter().enumerate() {
         let nr = idx + 1;
         if display_length(line) <= width { emit(&mut out, nr, line); continue; }
-        let ilen = line.chars().take_while(|&c| c == ' ' || c == '\t').count();
-        let (indent, rest): (String, String) = (line.chars().take(ilen).collect(), line.chars().skip(ilen).collect());
-        let (mut first, mut cont, body) = if let Some(r) = rest.strip_prefix("> ") {
-            (format!("{indent}> "), format!("{indent}> "), r.to_string())
-        } else if rest.starts_with("- ") || rest.starts_with("* ") || rest.starts_with("+ ") {
-            (format!("{indent}{}", &rest[..2]), format!("{indent}  "), rest[2..].to_string())
-        } else { (indent.clone(), indent, rest) };
+        let rest = line.trim_start_matches([' ', '\t']);
+        let indent = &line[..line.len() - rest.len()];
+        let hashes = rest.bytes().take_while(|&byte| byte == b'#').count();
+        let hanging = if rest.starts_with("- ") || rest.starts_with("* ") || rest.starts_with("+ ") {
+            2
+        } else if (1..=6).contains(&hashes) && rest.as_bytes().get(hashes) == Some(&b' ') {
+            hashes + 1
+        } else {
+            0
+        };
+        let (mut first, mut cont, mut body) = if let Some(quote) = rest.strip_prefix("> ") {
+            (format!("{indent}> "), format!("{indent}> "), quote)
+        } else {
+            (format!("{indent}{}", &rest[..hanging]), format!("{indent}{}", " ".repeat(hanging)), &rest[hanging..])
+        };
 
         let prefix_limit = if bounded { width.saturating_sub(3) } else { width };
         if display_length(&first) >= prefix_limit { first.clear(); cont.clear(); }
         if display_length(&cont) >= prefix_limit { cont.clear(); }
 
         let (mut cur, mut has) = (first, false);
-        for word in body.split_whitespace() {
-            if has && display_length(&cur) + 1 + word.len() > width {
-                emit(&mut out, nr, &cur); cur = cont.clone(); has = false;
+        while !body.is_empty() {
+            let next = body.trim_start_matches([' ', '\t']);
+            let mut sep = &body[..body.len() - next.len()];
+            let word_end = next.find([' ', '\t']).unwrap_or(next.len());
+            let word = &next[..word_end];
+            body = &next[word_end..];
+            if word.is_empty() { break; }
+            if has && display_end(sep, display_length(&cur)) + word.len() > width {
+                emit(&mut out, nr, &cur);
+                cur = cont.clone();
+                has = false;
             }
-            let sep = if has { " " } else { "" };
-            let available = width.saturating_sub(display_length(&cur));
-            if sep.len() + word.len() <= available {
+            if !has { sep = ""; }
+            let column = display_length(&cur);
+            let available = width.saturating_sub(column);
+            if display_end(sep, column) - column + word.len() <= available {
                 cur.push_str(sep); cur.push_str(word); has = true;
             } else if !bounded && !word.is_ascii() {
                 emit(&mut out, nr, word);
