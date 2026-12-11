@@ -176,7 +176,11 @@ pub fn render_adf(v: &Value, md: bool) -> String {
                 "bulletList" => format!("{}\n\n", children(v).iter().map(|it| prefix_lines(trim_breaks(&join_ch(it)), "- ")).collect::<Vec<_>>().join("\n")),
                 "orderedList" => {
                     let start = m.get("attrs").and_then(|a| a.get("order")).and_then(Value::as_i64).unwrap_or(1);
-                    format!("{}\n\n", children(v).iter().enumerate().map(|(i, it)| prefix_lines(trim_breaks(&join_ch(it)), &format!("{}. ", start + i as i64))).collect::<Vec<_>>().join("\n"))
+                    let items = children(v).iter().enumerate().map(|(index, item)| {
+                        let number = i128::from(start) + index as i128;
+                        prefix_lines(trim_breaks(&join_ch(item)), &format!("{number}. "))
+                    }).collect::<Vec<_>>();
+                    format!("{}\n\n", items.join("\n"))
                 }
                 "blockquote" => format!("{}\n\n", prefix_lines(trim_breaks(&join_ch(v)), "> ")),
                 "codeBlock" => {

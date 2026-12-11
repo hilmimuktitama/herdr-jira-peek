@@ -221,7 +221,9 @@ pub fn wrap_and_style(lines: &[String], width: usize, bounded: bool, style: Text
             if display_end(sep, column) - column + word.len() <= available {
                 cur.push_str(sep); cur.push_str(word); has = true;
             } else if !bounded && !word.is_ascii() {
-                emit(&mut out, nr, word);
+                // The pager can wrap the intact word. Keep its list, quote, or code prefix.
+                cur.push_str(word);
+                emit(&mut out, nr, &cur);
                 cur = cont.clone();
                 has = false;
             } else {

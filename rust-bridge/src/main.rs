@@ -185,6 +185,22 @@ mod tests {
     }
 
     #[test]
+    fn ordered_list_numbering_can_continue_past_i64_max() {
+        let list = json!({
+            "type": "orderedList",
+            "attrs": {"order": i64::MAX},
+            "content": [
+                {"type": "listItem", "content": [{"type": "text", "text": "First"}]},
+                {"type": "listItem", "content": [{"type": "text", "text": "Second"}]}
+            ]
+        });
+        assert_eq!(
+            projection::render_adf(&list, false),
+            "9223372036854775807. First\n9223372036854775808. Second\n\n"
+        );
+    }
+
+    #[test]
     fn render_and_style_dims_metadata_and_bolds_headings() {
         let issue = json!({
             "key": "DEMO-42",

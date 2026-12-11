@@ -1037,10 +1037,10 @@ if ! prefixed_unicode_render=$(run env FZF_PREVIEW_COLUMNS=12 COLUMNS=80 \
 fi
 prefixed_unicode_plain=$(strip_plugin_ansi "$prefixed_unicode_render")
 if printf '%s\n' "$prefixed_unicode_plain" | awk -v token="$prefixed_unicode_token" \
-  '$0 == token { found=1 } END { exit !found }'; then
-  pass 'Unicode tokens fitting the width move past ASCII prefixes intact'
+  '$0 == "> " token { found=1 } END { exit !found }'; then
+  pass 'long Unicode tokens retain their quote prefix'
 else
-  fail 'Unicode token after an ASCII prefix was split or overflowed'
+  fail 'quoted Unicode token or its prefix was lost'
 fi
 
 printf '%s\n' '{"key":"ABC-123","summary":"Summary\nSTATUS    forged\tmetadata","status":{"name":"In Progress\nLINK      forged"},"assignee":{"displayName":"Ada\nDESCRIPTION"},"updated":"today\tCOMMENTS\r\nforged","url":"https://jira.example.test/browse/ABC-123\nLINK      forged","description":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"description first\tpart\nsecond line"}]}]},"comments":[{"author":{"displayName":"Reviewer\nDESCRIPTION"},"created":"today\tCOMMENTS","body":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"comment first\tpart\nsecond line"}]}]}}]}' \
