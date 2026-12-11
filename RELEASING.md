@@ -5,7 +5,7 @@ Plugin ID: `jira-peek`.
 
 The repository became public on 2026-09-07. Version `0.2.0` was published on
 2026-09-08 as the first versioned release; `0.1.0` was the development baseline.
-The latest release is `0.4.3`, published on 2026-09-26. This project has no
+The latest release is `0.5.0`, published on 2026-12-11. This project has no
 publish automation.
 
 ## Before making the repository public
@@ -44,6 +44,23 @@ publish automation.
   links are not an independent verification of each agreement.
 - [ ] Confirm the reporting inbox receives private security and conduct reports;
   delivery has not been independently tested.
+
+## Version 0.5.0 release validation — 2026-12-11
+
+- [x] Build the Rust bridge from a clean source archive and verify the stripped
+  release binary. Pass the manifest, documentation, and TUI upgrade checks.
+- [x] Pass Clippy, Rust tests, ShellCheck, and the full offline runtime suite,
+  including both real-fzf layouts. Replay the ordered-list and Unicode prefix
+  failures in Tear and confirm both pass with the fixes.
+- [x] Scan the candidate tree and release history with Gitleaks 8.30.1. The
+  scans found no leaks.
+- [x] Verify Linux and macOS CI on
+  `247d6c75d60023ae6db48b1a0259ff9e58494a35` in
+  [run 48772446003](https://github.com/hilmimuktitama/herdr-jira-peek/actions/runs/48772446003).
+  Confirm Herdr 0.9.1 installs that GitHub revision into an isolated directory
+  and builds `jira-peek-tui 0.5.0`.
+- [x] Publish [v0.5.0](https://github.com/hilmimuktitama/herdr-jira-peek/releases/tag/v0.5.0)
+  from that commit and pin the README install command to its full SHA.
 
 ## Version 0.4.3 release validation — 2026-09-26
 

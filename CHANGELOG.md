@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0
+## 0.5.0 — 2026-12-11
 
 - Add `Alt-B` (copy deterministic git branch name, 60-char word-cut) and
   `Alt-M` (copy bounded Markdown snapshot), both cached-only with zero extra

@@ -11,21 +11,21 @@ and read descriptions and comments in an adjacent pane.
 
 ## Install and set up
 
-Requires [Herdr](https://herdr.dev/docs/install/) >= 0.8.2 on macOS or Linux,
-`git`, `fzf`, `jq`, and `less`. Use the official
+Requires [Herdr](https://herdr.dev/docs/install/) 0.9.0 or newer on macOS or
+Linux, `git`, `fzf`, `jq`, `less`, and a Rust toolchain with Cargo. Use the official
 [TWG CLI](https://developer.atlassian.com/cloud/twg-cli/getting-started/installation/)
 1.2.6 or newer with OAuth (the default), or Jira Cloud REST with `curl` and an API token.
 
-Install [v0.4.3](https://github.com/hilmimuktitama/herdr-jira-peek/releases/tag/v0.4.3),
+Install [v0.5.0](https://github.com/hilmimuktitama/herdr-jira-peek/releases/tag/v0.5.0),
 pinned to its release commit:
 
 ```sh
-herdr plugin install hilmimuktitama/herdr-jira-peek --ref 53239981368a52f3c01f27e56161201c8c194abc
+herdr plugin install hilmimuktitama/herdr-jira-peek --ref 247d6c75d60023ae6db48b1a0259ff9e58494a35
 ```
 
-The unreleased branch requires Herdr 0.9.0 or newer and Cargo to build its
-Rust bridge. For a local checkout, run `sh scripts/install-bridge.sh` before
-`herdr plugin link`. Popup placement requires Herdr 0.9.5 or newer.
+Herdr builds the Rust bridge during GitHub installation. For a local checkout,
+run `sh scripts/install-bridge.sh` before `herdr plugin link`.
+Popup placement requires Herdr 0.9.5 or newer.
 
 1. Select **Set up Peek for Jira** from Herdr's plugin actions. Choose your
    backend, Jira site, and allowed projects.
